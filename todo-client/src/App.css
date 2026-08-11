@@ -1,0 +1,236 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg: #14161c;
+  --surface: #1b1e26;
+  --shadow-dk: #0b0c10;
+  --shadow-lt: #262b38;
+  --accent: #7c9eff;
+  --accent-dim: rgba(124, 158, 255, 0.14);
+  --text: #e7e9f0;
+  --text-mute: #7d8493;
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+}
+
+.app-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  background: var(--bg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--font-body);
+  color: var(--text);
+}
+
+/* faint ambient grid for depth, doesn't compete with the panels */
+.app-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse at center, black 0%, transparent 75%);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- */
+/* HUD readout — live viewport dimensions, neumorphic pressed pill  */
+/* ---------------------------------------------------------------- */
+.hud {
+  position: relative;
+  z-index: 2;
+  margin-top: clamp(16px, 3vh, 32px);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow:
+    inset 4px 4px 8px var(--shadow-dk),
+    inset -4px -4px 8px var(--shadow-lt);
+}
+
+.hud-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px 1px var(--accent);
+}
+
+.hud-text {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+
+.hud-mul {
+  color: var(--text-mute);
+  padding: 0 2px;
+}
+
+.hud-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--shadow-lt);
+}
+
+.hud-orientation {
+  color: var(--accent);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+
+/* ---------------------------------------------------------------- */
+/* Panels                                                            */
+/* ---------------------------------------------------------------- */
+.panels {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  padding: clamp(16px, 4vw, 40px);
+  gap: clamp(16px, 3vw, 28px);
+}
+
+.panels-col {
+  flex-direction: column;
+}
+
+.panels-row {
+  flex-direction: row;
+}
+
+.panel {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow:
+    10px 10px 24px var(--shadow-dk),
+    -10px -10px 24px var(--shadow-lt);
+  transition: box-shadow 220ms ease, transform 220ms ease;
+}
+
+.panel:hover {
+  box-shadow:
+    6px 6px 16px var(--shadow-dk),
+    -6px -6px 16px var(--shadow-lt);
+  transform: translateY(1px);
+}
+
+.panel-inner {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(18px, 3vw, 28px);
+}
+
+.panel-header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.panel-index {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent);
+  background: var(--accent-dim);
+  padding: 3px 8px;
+  border-radius: 6px;
+  letter-spacing: 0.05em;
+}
+
+.panel-label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(15px, 2vw, 18px);
+  color: var(--text);
+  letter-spacing: 0.01em;
+}
+
+.panel-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* pressed inset well — where real content will eventually live */
+.panel-placeholder {
+  width: 60%;
+  height: 60%;
+  min-height: 40px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow:
+    inset 6px 6px 14px var(--shadow-dk),
+    inset -6px -6px 14px var(--shadow-lt);
+}
+
+/* ---------------------------------------------------------------- */
+/* Hinge — floating divider marking the split axis                  */
+/* ---------------------------------------------------------------- */
+.hinge {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.panels-col .hinge {
+  height: 4px;
+}
+
+.panels-row .hinge {
+  width: 4px;
+}
+
+.hinge-pip {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow:
+    inset 3px 3px 6px var(--shadow-dk),
+    inset -3px -3px 6px var(--shadow-lt),
+    0 0 10px 2px var(--accent-dim);
+}
+
+/* ---------------------------------------------------------------- */
+/* Small screens                                                     */
+/* ---------------------------------------------------------------- */
+@media (max-width: 480px) {
+  .hud {
+    padding: 8px 16px;
+  }
+  .panel {
+    border-radius: 20px;
+  }
+}
