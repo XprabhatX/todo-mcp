@@ -1,5 +1,6 @@
 import * as z from 'zod/v4';
 import {
+  getTodos,
   createTodo,
   updateTodo,
   completeTodo,
@@ -7,6 +8,28 @@ import {
 } from '../services/todo.service.js';
 
 export function registerTodoTools(server) {
+
+  server.registerTool(
+    'list_todos',
+    {
+      title: 'List Todo',
+      description: 'List all todos latest to oldest.',
+      inputSchema: z.object({}).describe('No Arguments Required')
+    },
+    async () => {
+      const allTodos = await getTodos();
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify(allTodos)
+          }
+        ]
+      };
+    }
+  )
+
   server.registerTool(
     'create_todo',
     {

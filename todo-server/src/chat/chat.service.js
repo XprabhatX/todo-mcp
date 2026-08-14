@@ -9,8 +9,28 @@ import {
 dotenv.config();
 
 const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
+  apiKey: process.env.GEMINI_API_KEY2,
 });
+
+const model = 'gemma-4-26b-a4b-it'
+const system_instruction = 'if tool call required respond: {type: "tool", toolName: tool_name_from_list, toolArguments: tool_arguments, message: tell_user_what_you_are_doing}, if the convo can be concluded respond: {type: "end", message: actualResponse}", message limit 2 sentence. you are restricted to only output json, nothing else';
+const maxCycles = 5
+
+
+let interactionId = '';
+
+async function callModel(input) {
+  if (interactionId) {
+    return await ai.interactions.create({
+      model, input, previous_interaction_id: interactionId, system_instruction
+    })
+  }
+  else {
+    return await ai.interactions.create({
+      model, input, system_instruction
+    })
+  }
+}
 
 export async function chat(message) {
   // Get tools exposed by our MCP server
@@ -24,58 +44,62 @@ export async function chat(message) {
     parameters: tool.inputSchema,
   }));
 
-  // First interaction
-  const interaction = await ai.interactions.create({
-    model: 'gemini-3.6-flash',
-    input: message,
-    tools: geminiTools,
-  });
+  // First interaction with tool setup
+  console.log('-------------first interaction-------------');
 
-  // Check whether Gemini wants to call a tool
-  const toolCall = interaction.steps.find(
-    (step) => step.type === 'function_call'
-  );
-
-  // Gemini didn't call a tool
-  if (!toolCall) {
-    return interaction.output_text;
+  const firstMessage = `message: ${message}, tools: ${JSON.stringify(geminiTools)}`;
+  console.log(`first message: ${firstMessage}`);
+  
+  let interaction = await callModel(firstMessage);
+  console.log(`model output: ${interaction.output_text}`);
+  interactionId = interaction.id;
+  
+  let output = '';
+  try {
+    output = JSON.parse(interaction.output_text);
   }
+  catch {
+    try {
+      interaction = await callModel(`answer in defined JSON only, facing parsing errors`)
+      interactionId = interaction.id
+      output = JSON.parse(interaction.output_text);
+    }
+    catch {
+      return `model ${model} is hallucinating`;
+    }
+  }
+  console.log('output parsed to JSON');
+  console.log('-------------first interaction ended-------------');
 
-  console.log(
-    `🤖 Gemini wants to call: ${toolCall.name}`,
-    toolCall.arguments
-  );
 
-  // Execute the requested MCP tool
-  const toolResult = await callMcpTool(
-    toolCall.name,
-    toolCall.arguments
-  );
+  
+  let cycle = 1
+  while (output.type === 'tool' && cycle <= maxCycles) {
+    console.log(`-------------STARTING cycle #0${cycle}-------------`);
+    // Execute the requested MCP tool
+    const toolResult = await callMcpTool(output.toolName, output.toolArguments);
+    
+    // Append the result of tool
+    const newMessage = `response from tool: ${JSON.stringify(toolResult)}`;
+    console.log(`new message: ${newMessage}`);
+    
+    // Call model again
+    interaction = await callModel(newMessage);
+    console.log(`model output: ${interaction.output_text}`);
+    interactionId = interaction.id;
+    try {
+      output = JSON.parse(interaction.output_text);
+      console.log('output parsed to JSON');
+      console.log(`-------------ENDING cycle #0${cycle}-------------`);
+      cycle += 1;
+    } catch {
+      console.log('JSON parsing failed');
+      return "model is hallucinating to produce JSON";
+    }
+  }
+  console.log('out of agent loop');
 
-  console.log('🔧 MCP tool result:', toolResult);
+  if (cycle > maxCycles) return "max mcp interaction limit exceeded";
 
-  // Send the MCP result back to Gemini
-  const finalInteraction = await ai.interactions.create({
-    model: 'gemini-3.6-flash',
-
-    previous_interaction_id: interaction.id,
-
-    tools: geminiTools,
-
-    input: [
-      {
-        type: 'function_result',
-        name: toolCall.name,
-        call_id: toolCall.id,
-        result: [
-          {
-            type: 'text',
-            text: JSON.stringify(toolResult),
-          },
-        ],
-      },
-    ],
-  });
-
-  return finalInteraction.output_text;
+  return output.message;
 }
